@@ -1,0 +1,11 @@
+<Solution>
+  <Project Path="LW4.ApartmentBooking/LW4.ApartmentBooking.csproj" />
+  <Project Path="LW5.ApartmentBooking.UnitTests/LW5.ApartmentBooking.UnitTests.csproj" />
+  <!--
+    ЛР6: інтеграційні тести на Mongo2Go закоментовано, бо Mongo2Go не запускає
+    вбудований mongod на раннерах GitHub Actions (ubuntu-latest) без сервіс-контейнера.
+    Локально їх можна запускати окремо:
+    dotnet test LW5.ApartmentBooking.IntegrationTests/LW5.ApartmentBooking.IntegrationTests.csproj
+  <Project Path="LW5.ApartmentBooking.IntegrationTests/LW5.ApartmentBooking.IntegrationTests.csproj" />
+  -->
+</Solution>

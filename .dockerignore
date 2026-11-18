@@ -1,0 +1,8 @@
+**/bin/
+**/obj/
+**/.vs/
+**/TestResults/
+.git/
+.github/
+LW5.ApartmentBooking.UnitTests/
+LW5.ApartmentBooking.IntegrationTests/

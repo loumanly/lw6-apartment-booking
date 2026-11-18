@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>LW6 Deployment Diagram</title>
+<style>
+  html, body { margin: 0; background: #ffffff; }
+  svg { display: block; font-family: "Segoe UI", Arial, sans-serif; }
+  .st { font-size: 13px; fill: #555; font-style: italic; }
+  .nm { font-size: 17px; font-weight: 700; fill: #1b1b1b; }
+  .tx { font-size: 13.5px; fill: #222; }
+  .mono { font-family: Consolas, "Courier New", monospace; font-size: 12.5px; fill: #222; }
+  .lbl { font-size: 13px; fill: #1b1b1b; }
+  .lblb { font-size: 13px; fill: #1b1b1b; font-weight: 700; }
+</style>
+</head>
+<body>
+<svg id="d" xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+  </defs>
+</svg>
+<script>
+const S = document.getElementById('d');
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (text !== undefined) e.textContent = text;
+  S.appendChild(e); return e;
+}
+// UML-вузол (3D-коробка)
+function node(x, y, w, h, fill, side, stereo, name) {
+  const d = 16;
+  el('path', { d: `M${x},${y} L${x+d},${y-d} L${x+w+d},${y-d} L${x+w},${y} Z`, fill: side, stroke: '#333', 'stroke-width': 1.3 });
+  el('path', { d: `M${x+w},${y} L${x+w+d},${y-d} L${x+w+d},${y+h-d} L${x+w},${y+h} Z`, fill: side, stroke: '#333', 'stroke-width': 1.3 });
+  el('rect', { x, y, width: w, height: h, fill, stroke: '#333', 'stroke-width': 1.3 });
+  el('text', { x: x + 14, y: y + 22, class: 'st' }, stereo);
+  el('text', { x: x + 14, y: y + 42, class: 'nm' }, name);
+}
+// Артефакт / компонент (прямокутник з іконкою документа)
+function artifact(x, y, w, h, stereo, name, lines, fill, mono) {
+  el('rect', { x, y, width: w, height: h, fill: fill || '#ffffff', stroke: '#444', 'stroke-width': 1.1, rx: 2 });
+  const ix = x + w - 26, iy = y + 8;
+  el('path', { d: `M${ix},${iy} L${ix+11},${iy} L${ix+16},${iy+5} L${ix+16},${iy+19} L${ix},${iy+19} Z M${ix+11},${iy} L${ix+11},${iy+5} L${ix+16},${iy+5}`, fill: '#fff', stroke: '#444', 'stroke-width': 1 });
+  el('text', { x: x + 10, y: y + 18, class: 'st' }, stereo);
+  el('text', { x: x + 10, y: y + 36, class: 'lblb' }, name);
+  (lines || []).forEach((t, i) => el('text', { x: x + 12, y: y + 56 + i * 18, class: mono ? 'mono' : 'tx' }, t));
+}
+function line(pts, label, lx, ly, dashed, anchor) {
+  el('path', { d: 'M' + pts.map(p => p.join(',')).join(' L'), fill: 'none', stroke: '#333', 'stroke-width': 1.6,
+               'stroke-dasharray': dashed ? '7 5' : 'none', 'marker-end': 'url(#arr)' });
+  if (label) label.split('\n').forEach((t, i) => {
+    const tt = el('text', { x: lx, y: ly + i * 16, class: 'lbl', 'text-anchor': anchor || 'start' }, t);
+    const b = tt.getBBox();
+    const r = document.createElementNS(NS, 'rect');
+    r.setAttribute('x', b.x - 3); r.setAttribute('y', b.y - 1); r.setAttribute('width', b.width + 6); r.setAttribute('height', b.height + 2);
+    r.setAttribute('fill', '#ffffff'); S.insertBefore(r, tt);
+  });
+}
+
+// ---------- Заголовок ----------
+el('text', { x: 800, y: 30, 'text-anchor': 'middle', class: 'nm', 'font-size': 20 }, 'Deployment Diagram — Web API «Бронювання житла» (LW6.ApartmentBooking)');
+
+// ---------- 1. ПК розробника ----------
+node(40, 90, 340, 250, '#eef3fb', '#d5e0f2', '«device»', 'ПК розробника');
+el('text', { x: 54, y: 152, class: 'tx' }, 'ОС: Windows 11, .NET SDK 10');
+artifact(58, 170, 304, 70, '«artifact»', 'Вихідний код рішення', ['LW6.ApartmentBooking.slnx']);
+artifact(58, 252, 304, 70, '«executionEnvironment»', 'Visual Studio + Git', ['локальні збірка і тести']);
+
+// ---------- 2. GitHub ----------
+node(460, 70, 560, 420, '#f3f3f3', '#dddddd', '«cloud»', 'GitHub');
+artifact(478, 128, 524, 78, '«artifact»', 'Репозиторій LW6-ApartmentBooking (гілка main)',
+  ['код API, unit-тести, Dockerfile, .github/workflows/deploy.yml']);
+el('rect', { x: 478, y: 232, width: 524, height: 242, fill: '#fbfbfb', stroke: '#444', 'stroke-width': 1.1, 'stroke-dasharray': '5 3' });
+el('text', { x: 490, y: 252, class: 'st' }, '«executionEnvironment»');
+el('text', { x: 490, y: 270, class: 'lblb' }, 'GitHub Actions runner (ubuntu-latest)');
+el('text', { x: 490, y: 288, class: 'tx' }, 'Secrets: RAILWAY_TOKEN, RAILWAY_SERVICE_ID');
+artifact(492, 300, 240, 160, '«job»', 'build-and-test', ['setup-dotnet 10.0.x', 'dotnet restore', 'dotnet build -c Release', 'dotnet test (xUnit, Moq)'], '#ffffff');
+artifact(748, 300, 240, 160, '«job»', 'deploy', ['needs: build-and-test', 'npm i -g @railway/cli', 'railway up --ci', '--service $RAILWAY_SERVICE_ID'], '#ffffff');
+line([[732, 380], [746, 380]]);
+
+// ---------- 3. Клієнт ----------
+node(1110, 90, 450, 200, '#eef8ee', '#d3ead3', '«device»', 'Клієнт');
+artifact(1128, 150, 200, 120, '«executionEnvironment»', 'Браузер', ['Swagger UI', '/swagger'], '#ffffff');
+artifact(1342, 150, 200, 120, '«executionEnvironment»', 'Postman', ['колекція запитів', 'JWT Bearer'], '#ffffff');
+
+// ---------- 4. Railway ----------
+node(40, 560, 1520, 410, '#fff6ea', '#f3e1c6', '«cloud»', 'Railway — проєкт LW6 (environment: production)');
+
+// 4.1 Контейнер застосунку
+node(64, 640, 900, 310, '#ffffff', '#eeeeee', '«container» Docker · mcr.microsoft.com/dotnet/aspnet:10.0', 'Сервіс LW6.ApartmentBooking');
+artifact(82, 700, 470, 232, '«artifact»', 'LW4.ApartmentBooking.dll (ASP.NET Core Web API)', [], '#f7fbff');
+const layers = [['Controllers', 'Apartments, Landlords, RentalAgreements, Auth'], ['Services', 'BookingService, AuthService, TokenService…'], ['Repositories', 'MongoRepository<T> → IMongoDatabase']];
+layers.forEach((l, i) => {
+  const yy = 748 + i * 60;
+  el('rect', { x: 100, y: yy, width: 434, height: 46, fill: '#ffffff', stroke: '#666', rx: 3 });
+  el('text', { x: 112, y: yy + 19, class: 'lblb' }, l[0]);
+  el('text', { x: 112, y: yy + 37, class: 'tx' }, l[1]);
+  if (i < 2) line([[317, yy + 46], [317, yy + 60]]);
+});
+artifact(570, 700, 376, 232, '«artifact»', 'Змінні середовища (Variables)', [
+  'PORT  — задає Railway',
+  'ASPNETCORE_ENVIRONMENT=Production',
+  'MongoDb__ConnectionString=${{MongoDB.MONGO_URL}}',
+  'MongoDb__DatabaseName=ApartmentBookingDb',
+  'Jwt__Key, Jwt__Issuer, Jwt__Audience',
+  'Jwt__AccessTokenMinutes, Jwt__RefreshTokenDays',
+  'Seed__AdminEmail, Seed__AdminPassword …'
+], '#ffffff', true);
+
+// 4.2 Edge / публічний домен
+node(1140, 630, 396, 120, '#ffffff', '#eeeeee', '«node»', 'Railway Edge (HTTPS-проксі)');
+el('text', { x: 1154, y: 700, class: 'mono' }, 'https://<назва>.up.railway.app');
+el('text', { x: 1154, y: 722, class: 'tx' }, 'TLS-сертифікат, маршрутизація на PORT');
+
+// 4.3 MongoDB
+node(1140, 800, 396, 150, '#ffffff', '#eeeeee', '«node» Docker · mongo', 'Сервіс MongoDB');
+artifact(1156, 856, 364, 82, '«database»', 'ApartmentBookingDb', ['landlords, apartments, rentalAgreements, users'], '#f8fff8');
+
+// ---------- Зв’язки ----------
+line([[380, 210], [460, 210]], 'git push\n(HTTPS)', 386, 192);
+line([[1335, 290], [1335, 614]], 'HTTPS :443\nJSON, JWT Bearer', 1345, 450);
+line([[1140, 690], [964, 690]], 'HTTP :PORT', 1052, 676, false, 'middle');
+line([[964, 875], [1140, 875]], 'TCP :27017\n(приватна мережа\n*.railway.internal)', 1052, 822, false, 'middle');
+line([[868, 460], [868, 624]], 'railway up\n(RAILWAY_TOKEN)', 878, 540);
+line([[560, 206], [560, 232]]);
+el('text', { x: 570, y: 224, class: 'lbl' }, 'push → запуск workflow');
+line([[620, 474], [620, 624]], 'автодеплой з GitHub\n(Wait for CI)', 630, 540, true);
+</script>
+</body>
+</html>
