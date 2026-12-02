@@ -54,7 +54,7 @@ namespace LW5.ApartmentBooking.UnitTests.Tests
             Assert.Equal(0, price.DiscountPercent);
             Assert.Equal(420m, price.ServiceFee);
             Assert.Equal(400m, price.CleaningFee);
-            Assert.Equal(5000m, price.TotalPrice); // ЛР6: навмисно зламаний тест (перевірка CI)
+            Assert.Equal(5020m, price.TotalPrice);
             _apartmentRepo.Verify(r => r.GetByIdAsync(TestData.ApartmentId), Times.Once);
         }
 
