@@ -1,5 +1,6 @@
 using LW4.ApartmentBooking.DTOs.Agreements;
 using LW4.ApartmentBooking.Services;
+using LW4.ApartmentBooking.Services.Export;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -11,11 +12,37 @@ namespace LW4.ApartmentBooking.Controllers
     {
         private readonly IRentalAgreementService _agreementService;
         private readonly IBookingService _bookingService;
+        private readonly IAgreementExportService _exportService;
 
-        public RentalAgreementsController(IRentalAgreementService agreementService, IBookingService bookingService)
+        public RentalAgreementsController(IRentalAgreementService agreementService, IBookingService bookingService,
+            IAgreementExportService exportService)
         {
             _agreementService = agreementService;
             _bookingService = bookingService;
+            _exportService = exportService;
+        }
+
+        // ---------- ЛР7. Factory Method: експорт угоди в документ обраного формату ----------
+        [HttpGet("export-formats")]
+        public ActionResult<IReadOnlyList<ExportFormatDto>> GetExportFormats()
+        {
+            return Ok(_exportService.GetFormats());
+        }
+
+        /// <summary>Документ угоди: format = txt | csv | html; download = true — віддати як файл для збереження.</summary>
+        [HttpGet("{id}/export")]
+        [Produces("text/plain", "text/csv", "text/html", "application/json")]
+        [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> Export(string id, [FromQuery] string format = "txt", [FromQuery] bool download = false)
+        {
+            ExportedDocument document = await _exportService.ExportAsync(id, format, CurrentUserId, IsAdmin);
+            Response.Headers["X-Document-Type"] = document.DocumentType;
+            return download
+                ? File(document.Content, document.ContentType, document.FileName)
+                : File(document.Content, document.ContentType);
         }
 
         // ---------- CRUD ----------

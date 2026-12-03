@@ -7,5 +7,6 @@ namespace LW4.ApartmentBooking.Models
         public const string Apartments = "apartments";
         public const string RentalAgreements = "rentalAgreements";
         public const string Users = "users";
+        public const string Notifications = "notifications";   // ЛР8
     }
 }

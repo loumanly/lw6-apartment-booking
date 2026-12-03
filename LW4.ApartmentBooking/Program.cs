@@ -8,6 +8,8 @@ using LW4.ApartmentBooking.Mapping;
 using LW4.ApartmentBooking.Models;
 using LW4.ApartmentBooking.Repositories;
 using LW4.ApartmentBooking.Services;
+using LW4.ApartmentBooking.Services.Export;
+using LW4.ApartmentBooking.Services.Notifications;
 using LW4.ApartmentBooking.Settings;
 using LW4.ApartmentBooking.Validators;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -52,6 +54,19 @@ builder.Services.AddScoped<IBookingService, BookingService>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
+
+// ---------- 4.1. ЛР7: Factory Method — creator'и документів угоди (формат обирається параметром запиту) ----------
+builder.Services.AddScoped<AgreementDocumentCreator, TextDocumentCreator>();
+builder.Services.AddScoped<AgreementDocumentCreator, CsvDocumentCreator>();
+builder.Services.AddScoped<AgreementDocumentCreator, HtmlDocumentCreator>();
+builder.Services.AddScoped<IAgreementExportService, AgreementExportService>();
+
+// ---------- 4.2. ЛР8: Bridge — канали доставки (Implementor) для сповіщень (Abstraction) ----------
+builder.Services.AddSingleton<INotificationChannel, EmailChannel>();
+builder.Services.AddSingleton<INotificationChannel, SmsChannel>();
+builder.Services.AddSingleton<INotificationChannel, TelegramChannel>();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
 
 // ---------- 5. AutoMapper, FluentValidation, обробка помилок ----------
 builder.Services.AddAutoMapper(cfg => { }, typeof(MappingProfile));
