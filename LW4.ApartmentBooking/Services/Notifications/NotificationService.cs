@@ -35,6 +35,9 @@ namespace LW4.ApartmentBooking.Services.Notifications
         NotificationOptionsDto GetOptions();
         Task<NotificationDto> SendAsync(SendNotificationDto dto, string currentUserId, bool isAdmin);
         Task<List<NotificationDto>> GetByAgreementAsync(string agreementId, string currentUserId, bool isAdmin);
+
+        // ЛР9: системне сповіщення (викликає GuestNotificationObserver), канал обирається автоматично
+        Task<NotificationDto> SendSystemAsync(string agreementId, NotificationType type, string initiatedBy);
     }
 
     // Клієнт мосту: під час виконання поєднує абстракцію (тип повідомлення) з реалізацією (канал)
@@ -88,9 +91,29 @@ namespace LW4.ApartmentBooking.Services.Notifications
                 throw new ConflictException(
                     $"Сповіщення {dto.Type} не відповідає стану угоди ({agreement.Status})");
 
+            User user = string.IsNullOrEmpty(agreement.UserId) ? null : await _users.GetByIdAsync(agreement.UserId);
+            return await DeliverAsync(agreement, user, notification, currentUserId);
+        }
+
+        public async Task<NotificationDto> SendSystemAsync(string agreementId, NotificationType type, string initiatedBy)
+        {
+            RentalAgreement agreement = await _agreements.GetByIdAsync(agreementId)
+                                        ?? throw new NotFoundException($"Угоду оренди з Id = {agreementId} не знайдено");
+            User user = string.IsNullOrEmpty(agreement.UserId) ? null : await _users.GetByIdAsync(agreement.UserId);
+
+            // email, якщо гість зареєстрований з поштою, інакше — sms на телефон з угоди
+            string channelName = string.IsNullOrWhiteSpace(user?.Email) ? "sms" : "email";
+            if (!_channels.TryGetValue(channelName, out INotificationChannel channel))
+                throw new BadRequestException($"Канал «{channelName}» не зареєстровано");
+
+            return await DeliverAsync(agreement, user, Compose(type, channel), initiatedBy ?? "system");
+        }
+
+        private async Task<NotificationDto> DeliverAsync(RentalAgreement agreement, User user,
+            BookingNotification notification, string sentBy)
+        {
             Apartment apartment = await _apartments.GetByIdAsync(agreement.ApartmentId)
                                   ?? throw new NotFoundException($"Квартиру з Id = {agreement.ApartmentId} не знайдено");
-            User user = string.IsNullOrEmpty(agreement.UserId) ? null : await _users.GetByIdAsync(agreement.UserId);
 
             var context = new NotificationContext
             {
@@ -118,7 +141,7 @@ namespace LW4.ApartmentBooking.Services.Notifications
                 Payload = delivery.Payload,
                 Length = delivery.Length,
                 Parts = delivery.Parts,
-                SentBy = currentUserId,
+                SentBy = sentBy,
                 SentAt = DateTime.UtcNow
             };
             await _notifications.CreateAsync(record);

@@ -18,7 +18,7 @@ namespace LW4.ApartmentBooking.Services
         Task<CancellationResultDto> CancelBookingAsync(string agreementId, string currentUserId, bool isAdmin);
 
         // Підтвердження заявки власником/адміністратором (PendingApproval → Confirmed)
-        Task<AgreementResponseDto> ConfirmBookingAsync(string agreementId);
+        Task<AgreementResponseDto> ConfirmBookingAsync(string agreementId, string confirmedBy = null);
 
         // ЛР5. Аналітика бронювань квартири (агрегація LINQ над колекцією угод)
         Task<BookingStatisticsDto> GetStatisticsAsync(string apartmentId);

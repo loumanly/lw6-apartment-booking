@@ -123,7 +123,7 @@ namespace LW4.ApartmentBooking.Controllers
         [ProducesResponseType(StatusCodes.Status409Conflict)]
         public async Task<ActionResult<AgreementResponseDto>> Confirm(string id)
         {
-            return Ok(await _bookingService.ConfirmBookingAsync(id));
+            return Ok(await _bookingService.ConfirmBookingAsync(id, CurrentUserId));
         }
 
         // ---------- Бізнес-задача 3: скасування та політика повернення ----------

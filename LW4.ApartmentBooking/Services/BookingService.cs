@@ -3,6 +3,7 @@ using LW4.ApartmentBooking.DTOs.Agreements;
 using LW4.ApartmentBooking.Exceptions;
 using LW4.ApartmentBooking.Models;
 using LW4.ApartmentBooking.Repositories;
+using LW4.ApartmentBooking.Services.Events;
 
 namespace LW4.ApartmentBooking.Services
 {
@@ -11,12 +12,15 @@ namespace LW4.ApartmentBooking.Services
         private readonly IApartmentRepository _apartments;
         private readonly IRentalAgreementRepository _agreements;
         private readonly IMapper _mapper;
+        private readonly IAgreementEventSubject _events;   // ЛР9. Observer: суб'єкт подій угоди
 
-        public BookingService(IApartmentRepository apartments, IRentalAgreementRepository agreements, IMapper mapper)
+        public BookingService(IApartmentRepository apartments, IRentalAgreementRepository agreements, IMapper mapper,
+            IAgreementEventSubject events = null)
         {
             _apartments = apartments;
             _agreements = agreements;
             _mapper = mapper;
+            _events = events;
         }
 
         // ---------- Бізнес-задача 1 ----------
@@ -61,6 +65,9 @@ namespace LW4.ApartmentBooking.Services
 
             // 4) збереження
             await _agreements.CreateAsync(agreement);
+
+            // 5) ЛР9: сповіщення спостерігачів про нову угоду
+            await PublishAsync(agreement, AgreementEventType.Created, null, userId);
             return _mapper.Map<AgreementResponseDto>(agreement);
         }
 
@@ -128,6 +135,7 @@ namespace LW4.ApartmentBooking.Services
             agreement.RefundAmount = refund;
 
             await _agreements.UpdateAsync(agreement);
+            await PublishAsync(agreement, AgreementEventType.Cancelled, AgreementStatus.Confirmed, currentUserId);
 
             return new CancellationResultDto
             {
@@ -143,7 +151,7 @@ namespace LW4.ApartmentBooking.Services
         }
 
         // ---------- Підтвердження ----------
-        public async Task<AgreementResponseDto> ConfirmBookingAsync(string agreementId)
+        public async Task<AgreementResponseDto> ConfirmBookingAsync(string agreementId, string confirmedBy = null)
         {
             RentalAgreement agreement = await GetAgreementAsync(agreementId);
 
@@ -166,6 +174,7 @@ namespace LW4.ApartmentBooking.Services
             agreement.LockedUntil = null;
 
             await _agreements.UpdateAsync(agreement);
+            await PublishAsync(agreement, AgreementEventType.Confirmed, AgreementStatus.PendingApproval, confirmedBy);
             return _mapper.Map<AgreementResponseDto>(agreement);
         }
 
@@ -226,6 +235,15 @@ namespace LW4.ApartmentBooking.Services
         private static bool IsPaid(RentalAgreement agreement)
         {
             return agreement.Status == AgreementStatus.Confirmed || agreement.Status == AgreementStatus.Completed;
+        }
+
+        // ---------- ЛР9. Observer ----------
+        // Сервіс не знає, хто саме підписаний: журнал, сповіщення, статистика чи щось нове
+        private Task PublishAsync(RentalAgreement agreement, AgreementEventType type, AgreementStatus? previous, string initiatedBy)
+        {
+            return _events == null
+                ? Task.CompletedTask
+                : _events.NotifyAsync(AgreementEvent.From(agreement, type, previous, initiatedBy));
         }
 
         // ---------- Допоміжні ----------

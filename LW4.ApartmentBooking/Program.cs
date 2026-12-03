@@ -8,6 +8,7 @@ using LW4.ApartmentBooking.Mapping;
 using LW4.ApartmentBooking.Models;
 using LW4.ApartmentBooking.Repositories;
 using LW4.ApartmentBooking.Services;
+using LW4.ApartmentBooking.Services.Events;
 using LW4.ApartmentBooking.Services.Export;
 using LW4.ApartmentBooking.Services.Notifications;
 using LW4.ApartmentBooking.Settings;
@@ -67,6 +68,15 @@ builder.Services.AddSingleton<INotificationChannel, SmsChannel>();
 builder.Services.AddSingleton<INotificationChannel, TelegramChannel>();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
+
+// ---------- 4.3. ЛР9: Observer — спостерігачі за подіями угоди (Subject — AgreementEventPublisher) ----------
+builder.Services.AddScoped<IAgreementEventRepository, AgreementEventRepository>();
+builder.Services.AddScoped<IApartmentStatsRepository, ApartmentStatsRepository>();
+builder.Services.AddScoped<IAgreementObserver, AuditTrailObserver>();
+builder.Services.AddScoped<IAgreementObserver, GuestNotificationObserver>();
+builder.Services.AddScoped<IAgreementObserver, ApartmentStatsObserver>();
+builder.Services.AddScoped<IAgreementEventSubject, AgreementEventPublisher>();
+builder.Services.AddScoped<IAgreementEventService, AgreementEventService>();
 
 // ---------- 5. AutoMapper, FluentValidation, обробка помилок ----------
 builder.Services.AddAutoMapper(cfg => { }, typeof(MappingProfile));
